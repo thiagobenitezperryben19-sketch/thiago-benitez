@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f7fb">
+<title>Panel de quejas · Thiago Benitez</title>
+<meta name="description" content="Panel de quejas ordenadas por prioridad.">
+<style>
+  :root{
+    --bg:#f5f7fb;
+    --card:#ffffff;
+    --ink:#12141a;
+    --muted:#6b7280;
+    --line:#e6e8ef;
+    --accent:#4d6bfe;
+    --accent-soft:#eef1ff;
+    --alta:#b91c1c;   --alta-bg:#fee2e2;   --alta-bd:#f8c9c9;
+    --media:#b45309;  --media-bg:#fef3c7;  --media-bd:#f6e0a4;
+    --baja:#047857;   --baja-bg:#d1fae5;   --baja-bd:#a9e8cd;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:16px;
+    line-height:1.55;
+    min-height:100dvh;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap{
+    width:100%;
+    max-width:720px;
+    margin:0 auto;
+    padding:24px 18px 48px;
+  }
+
+  /* ---------- Encabezado ---------- */
+  header.head{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:18px;
+  }
+  .logo{
+    width:44px;height:44px;flex:0 0 44px;
+    border-radius:13px;
+    background:var(--accent);
+    color:#fff;
+    display:grid;place-items:center;
+    font-size:21px;
+    box-shadow:0 6px 16px rgba(77,107,254,.28);
+  }
+  .head h1{margin:0;font-size:19px;font-weight:650;letter-spacing:-.2px;line-height:1.25}
+  .head p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+
+  /* ---------- Barra de herramientas ---------- */
+  .toolbar{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    align-items:center;
+    margin-bottom:16px;
+  }
+  .chip{
+    border:1.5px solid var(--line);
+    background:#fff;
+    color:#4b5162;
+    border-radius:999px;
+    padding:8px 14px;
+    font:inherit;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:all .15s ease;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .chip:hover{border-color:#c9d0e3}
+  .chip[aria-pressed="true"]{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff;
+    box-shadow:0 6px 14px -8px rgba(77,107,254,.8);
+  }
+  .chip .n{
+    font-variant-numeric:tabular-nums;
+    background:rgba(0,0,0,.06);
+    padding:0 6px;
+    border-radius:999px;
+    font-size:12px;
+    min-width:20px;
+    text-align:center;
+  }
+  .chip[aria-pressed="true"] .n{background:rgba(255,255,255,.22)}
+
+  .refresh{
+    margin-left:auto;
+    border:1.5px solid var(--line);
+    background:#fff;
+    color:#4b5162;
+    border-radius:999px;
+    width:38px;height:38px;
+    display:grid;place-items:center;
+    cursor:pointer;
+    font-size:16px;
+    transition:all .15s ease;
+    flex:0 0 auto;
+  }
+  .refresh:hover{border-color:var(--accent);color:var(--accent)}
+  .refresh.spinning .ico{display:inline-block;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------- Resumen ---------- */
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+    margin-bottom:18px;
+  }
+  .stat{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:13px;
+    padding:12px 10px;
+    text-align:center;
+  }
+  .stat .v{
+    font-size:22px;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+    line-height:1.2;
+  }
+  .stat .k{
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:.5px;
+    color:var(--muted);
+    font-weight:600;
+  }
+  .stat.alta .v{color:var(--alta)}
+  .stat.media .v{color:var(--media)}
+  .stat.baja .v{color:var(--baja)}
+
+  /* ---------- Lista ---------- */
+  .lista{display:flex;flex-direction:column;gap:12px}
+
+  .queja{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-left:5px solid var(--line);
+    border-radius:13px;
+    padding:15px 16px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 26px -22px rgba(16,24,40,.4);
+    animation:pop .22s ease;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .queja.p-alta{border-left-color:var(--alta);background:linear-gradient(180deg,#fffdfd,#fff)}
+  .queja.p-media{border-left-color:var(--media);background:linear-gradient(180deg,#fffefb,#fff)}
+  .queja.p-baja{border-left-color:var(--baja);background:linear-gradient(180deg,#fdfefd,#fff)}
+
+  .q-top{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-bottom:9px;
+  }
+  .badge{
+    padding:3px 10px;
+    border-radius:999px;
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:.4px;
+    text-transform:uppercase;
+    border:1px solid transparent;
+  }
+  .badge.alta{background:var(--alta-bg);color:var(--alta);border-color:var(--alta-bd)}
+  .badge.media{background:var(--media-bg);color:var(--media);border-color:var(--media-bd)}
+  .badge.baja{background:var(--baja-bg);color:var(--baja);border-color:var(--baja-bd)}
+
+  .cat{
+    font-size:12.5px;
+    font-weight:600;
+    color:#4b5162;
+    background:#f1f3f9;
+    border-radius:999px;
+    padding:3px 10px;
+  }
+  .fecha{
+    margin-left:auto;
+    font-size:12px;
+    color:var(--muted);
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+  .texto{
+    margin:0;
+    font-size:15px;
+    line-height:1.6;
+    color:#252a35;
+    white-space:pre-wrap;
+    word-break:break-word;
+    overflow-wrap:anywhere;
+  }
+  .id{
+    display:block;
+    margin-top:10px;
+    font-size:11.5px;
+    color:#a8aebc;
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* ---------- Estados ---------- */
+  .estado{
+    text-align:center;
+    padding:52px 20px;
+    background:#fff;
+    border:1px dashed var(--line);
+    border-radius:var(--radius);
+    color:var(--muted);
+  }
+  .estado .big{font-size:36px;display:block;margin-bottom:10px;opacity:.55}
+  .estado h2{margin:0 0 6px;font-size:16px;color:var(--ink);font-weight:650}
+  .estado p{margin:0;font-size:14px}
+
+  .error-box{
+    background:#fdeaea;
+    border:1px solid #f6c9c9;
+    color:#991b1b;
+    border-radius:13px;
+    padding:15px 16px;
+    font-size:14.5px;
+    line-height:1.55;
+  }
+  .error-box strong{display:block;margin-bottom:4px;font-size:15px}
+  .error-box code{
+    background:rgba(0,0,0,.06);
+    padding:1px 5px;
+    border-radius:5px;
+    font-size:13px;
+    word-break:break-all;
+  }
+
+  .volver{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    margin-top:24px;
+    padding:13px 20px;
+    border:1.5px solid var(--line);
+    border-radius:13px;
+    background:#fff;
+    color:#33384a;
+    text-decoration:none;
+    font-size:14.5px;
+    font-weight:600;
+    transition:all .15s ease;
+  }
+  .volver:hover{border-color:var(--accent);color:var(--accent)}
+
+  .foot-note{
+    margin:22px 0 0;
+    font-size:12px;
+    color:#9aa0af;
+    text-align:center;
+    line-height:1.6;
+  }
+
+  @media (max-width:420px){
+    .wrap{padding:18px 14px 40px}
+    .stats{gap:8px}
+    .stat .v{font-size:19px}
+    .fecha{margin-left:0;width:100%;order:9}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+
+<main class="wrap">
+  <header class="head">
+    <div class="logo" aria-hidden="true">📋</div>
+    <div>
+      <h1>Panel de quejas</h1>
+      <p>Ordenadas por prioridad y luego por fecha</p>
+    </div>
+  </header>
+
+  <div class="stats" id="stats" hidden>
+    <div class="stat alta"><div class="v" id="nAlta">0</div><div class="k">Alta</div></div>
+    <div class="stat media"><div class="v" id="nMedia">0</div><div class="k">Media</div></div>
+    <div class="stat baja"><div class="v" id="nBaja">0</div><div class="k">Baja</div></div>
+  </div>
+
+  <div class="toolbar" id="toolbar" hidden>
+    <button class="chip" data-filtro="todas" aria-pressed="true">Todas</button>
+    <button class="chip" data-filtro="alta" aria-pressed="false">Alta</button>
+    <button class="chip" data-filtro="media" aria-pressed="false">Media</button>
+    <button class="chip" data-filtro="baja" aria-pressed="false">Baja</button>
+    <button class="refresh" id="btnRefresh" title="Actualizar" aria-label="Actualizar">
+      <span class="ico" aria-hidden="true">↻</span>
+    </button>
+  </div>
+
+  <div id="contenido">
+    <div class="estado">
+      <span class="big" aria-hidden="true">⏳</span>
+      <h2>Cargando quejas…</h2>
+      <p>Un segundo.</p>
+    </div>
+  </div>
+
+  <a class="volver" href="./index.html"><span aria-hidden="true">←</span> Enviar otra queja</a>
+  <p class="foot-note">Buzón de quejas inteligente · Thiago Benitez</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var contenido = document.getElementById("contenido");
+  var stats     = document.getElementById("stats");
+  var toolbar   = document.getElementById("toolbar");
+  var btnRefresh= document.getElementById("btnRefresh");
+
+  var quejas = [];
+  var filtro = "todas";
+
+  /* ---------- Utilidades ---------- */
+  var ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+  function esc(str) {
+    return String(str == null ? "" : str).replace(/[&<>"']/g, function (c) {
+      return ESCAPES[c];
+    });
+  }
+
+  function normalizarPrioridad(p) {
+    var v = String(p || "").toLowerCase().trim();
+    return (v === "alta" || v === "media" || v === "baja") ? v : "media";
+  }
+
+  function formatearFecha(iso) {
+    if (!iso) return "sin fecha";
+    var s = String(iso);
+    /* D1 guarda "YYYY-MM-DD HH:MM:SS" (UTC): lo convertimos a ISO con Z. */
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)) {
+      s = s.replace(" ", "T") + "Z";
+    }
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return String(iso);
+    try {
+      return d.toLocaleString("es-AR", {
+        day: "2-digit", month: "short", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      });
+    } catch (e) {
+      return d.toISOString().slice(0, 16).replace("T", " ");
+    }
+  }
+
+  /* ---------- Render ---------- */
+  function renderEstado(icono, titulo, texto) {
+    contenido.innerHTML =
+      '<div class="estado">' +
+        '<span class="big" aria-hidden="true">' + esc(icono) + '</span>' +
+        '<h2>' + esc(titulo) + '</h2>' +
+        '<p>' + esc(texto) + '</p>' +
+      '</div>';
+  }
+
+  function renderError(titulo, detalle) {
+    contenido.innerHTML =
+      '<div class="error-box" role="alert">' +
+        '<strong>' + esc(titulo) + '</strong>' +
+        '<span>' + esc(detalle) + '</span>' +
+      '</div>';
+  }
+
+  function actualizarContadores() {
+    var c = { alta: 0, media: 0, baja: 0 };
+    quejas.forEach(function (q) { c[normalizarPrioridad(q.prioridad)]++; });
+    document.getElementById("nAlta").textContent  = c.alta;
+    document.getElementById("nMedia").textContent = c.media;
+    document.getElementById("nBaja").textContent  = c.baja;
+    return c;
+  }
+
+  function renderLista() {
+    var visibles = filtro === "todas"
+      ? quejas
+      : quejas.filter(function (q) { return normalizarPrioridad(q.prioridad) === filtro; });
+
+    if (!visibles.length) {
+      renderEstado(
+        "🕊️",
+        quejas.length ? "No hay quejas con ese filtro" : "Todavía no hay quejas",
+        quejas.length ? "Probá con otro filtro." : "Cuando alguien envíe una, va a aparecer acá."
+      );
+      return;
+    }
+
+    var html = '<div class="lista">';
+    visibles.forEach(function (q) {
+      var prio = normalizarPrioridad(q.prioridad);
+      html +=
+        '<article class="queja p-' + prio + '">' +
+          '<div class="q-top">' +
+            '<span class="badge ' + prio + '">' + esc(prio) + '</span>' +
+            '<span class="cat">' + esc(q.categoria || "General") + '</span>' +
+            '<time class="fecha" datetime="' + esc(q.creada || "") + '">' +
+              esc(formatearFecha(q.creada)) +
+            '</time>' +
+          '</div>' +
+          '<p class="texto">' + esc(q.texto) + '</p>' +
+          '<span class="id">#' + esc(q.id != null ? q.id : "—") + '</span>' +
+        '</article>';
+    });
+    html += "</div>";
+    contenido.innerHTML = html;
+  }
+
+  /* ---------- Carga ---------- */
+  function cargar(mostrarSpin) {
+    if (mostrarSpin) btnRefresh.classList.add("spinning");
+
+    return fetch("/api/quejas", { headers: { Accept: "application/json" } })
+      .then(function (res) {
+        return res.json().catch(function () {
+          throw new Error("El servidor devolvió una respuesta que no es JSON (código " + res.status + ").");
+        }).then(function (data) {
+          if (!res.ok || data.ok === false) {
+            throw new Error(data.error || "Error del servidor (código " + res.status + ").");
+          }
+          return data;
+        });
+      })
+      .then(function (data) {
+        quejas = Array.isArray(data.quejas) ? data.quejas : [];
+        stats.hidden = quejas.length === 0;
+        toolbar.hidden = quejas.length === 0;
+        actualizarContadores();
+        renderLista();
+      })
+      .catch(function (err) {
+        stats.hidden = true;
+        toolbar.hidden = true;
+        renderError("No se pudieron cargar las quejas", err.message || "Error desconocido.");
+      })
+      .then(function () {
+        btnRefresh.classList.remove("spinning");
+      });
+  }
+
+  /* ---------- Filtros ---------- */
+  toolbar.addEventListener("click", function (e) {
+    var chip = e.target.closest(".chip");
+    if (!chip) return;
+    filtro = chip.getAttribute("data-filtro") || "todas";
+    Array.prototype.forEach.call(toolbar.querySelectorAll(".chip"), function (c) {
+      c.setAttribute("aria-pressed", c === chip ? "true" : "false");
+    });
+    renderLista();
+  });
+
+  btnRefresh.addEventListener("click", function () { cargar(true); });
+
+  cargar(false);
+
+  /* Refresco automático cada 60 segundos. */
+  setInterval(function () { cargar(false); }, 60000);
+})();
+</script>
+</body>
+</html>
