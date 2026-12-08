@@ -14,7 +14,8 @@ se guarda en **Cloudflare D1** y aparece en un panel ordenada por prioridad y fe
 ```
 
 .
-├── index.html              → Formulario público (celular primero, en español)
+├── index.html              → Formulario público (celular primero, en español)terminado
+
 ├── panel.html              → Panel de quejas ordenadas por prioridad
 ├── functions/
 │   └── api/
